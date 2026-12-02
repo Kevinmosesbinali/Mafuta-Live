@@ -19,7 +19,7 @@ import { getOverallStationStatus } from './utils/fuelHelpers';
 
 type ActiveTab = 'map' | 'feed' | 'prices' | 'guide';
 
-const MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string) || '';
+const BUILD_MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string) || '';
 
 function MafutaWorkspace() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('map');
@@ -446,11 +446,34 @@ function MafutaWorkspace() {
 
 export default function App() {
   const [quotaExceeded, setQuotaExceeded] = useState(false);
+  const [mapsApiKey, setMapsApiKey] = useState<string>(BUILD_MAPS_API_KEY);
+  const [configChecked, setConfigChecked] = useState<boolean>(Boolean(BUILD_MAPS_API_KEY));
 
   useEffect(() => {
     const handler = () => setQuotaExceeded(true);
     window.addEventListener('gmp-quota-exceeded', handler);
     return () => window.removeEventListener('gmp-quota-exceeded', handler);
+  }, []);
+
+  useEffect(() => {
+    if (BUILD_MAPS_API_KEY) return;
+    let active = true;
+    fetch('/api/config')
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('Config unavailable'))))
+      .then((data: { googleMapsApiKey?: string }) => {
+        if (active && data.googleMapsApiKey) {
+          setMapsApiKey(data.googleMapsApiKey);
+        }
+      })
+      .catch(() => {
+        // Ignore; fallback UI will guide setup
+      })
+      .finally(() => {
+        if (active) setConfigChecked(true);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
@@ -472,19 +495,24 @@ export default function App() {
         </div>
       )}
 
-      {!MAPS_API_KEY ? (
+      {!configChecked ? (
+        <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50 text-slate-600 text-sm">
+          Loading Mafuta Live...
+        </div>
+      ) : !mapsApiKey ? (
         <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50 text-slate-900">
-          <div className="max-w-md bg-white border border-slate-200 rounded-xl p-6 space-y-2">
+          <div className="max-w-md bg-white border border-slate-200 rounded-xl p-6 space-y-2.5">
             <h1 className="text-lg font-display font-bold">Google Maps API Key Missing</h1>
             <p className="text-sm text-slate-600">
-              VITE_GOOGLE_MAPS_API_KEY is not configured in this environment. Enable Google Maps
-              Platform to launch the live fuel station map.
+              Set <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">VITE_GOOGLE_MAPS_API_KEY</code>{' '}
+              (or <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">GOOGLE_MAPS_API_KEY</code>)
+              in your hosting environment variables and redeploy or restart the web service.
             </p>
           </div>
         </div>
       ) : (
         <APIProvider
-          apiKey={MAPS_API_KEY}
+          apiKey={mapsApiKey}
           libraries={['places', 'marker', 'routes', 'geometry']}
           language="en"
         >

@@ -94,6 +94,12 @@ async function startServer(): Promise<void> {
     res.json({ ok: true, reportCount: reports.length });
   });
 
+  app.get('/api/config', (_req: Request, res: Response) => {
+    const googleMapsApiKey =
+      process.env.VITE_GOOGLE_MAPS_API_KEY || process.env.GOOGLE_MAPS_API_KEY || '';
+    res.json({ googleMapsApiKey });
+  });
+
   app.get('/api/reports', (req: Request, res: Response) => {
     const placeIdParam = typeof req.query.placeId === 'string' ? req.query.placeId.trim() : '';
     const sorted = [...reports].sort(
