@@ -1,0 +1,6 @@
+{
+  "name": "Mafuta Live",
+  "description": "Real-time fuel station availability, queue lengths, pump prices, and driving directions on the web.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
